@@ -1824,9 +1824,9 @@ var VEHS=[
 function totalStars(){ var t=0,k; for(k in SV.best) if(SV.best[k]&&SV.best[k].st) t+=SV.best[k].st; return t; }
 function vehById(id){ for(var i=0;i<VEHS.length;i++) if(VEHS[i].id===id) return VEHS[i]; return VEHS[0]; }
 /* „Meisterleistung“: 3 ⭐ (mindestens 85 % aller Geschenke und Glocken) auf Normal oder Schwer */
-function master(id){ var a=SV.best[id+'-1'],b=SV.best[id+'-2']; return !!((a&&a.st>=3)||(b&&b.st>=3)); }
+function isMeister(id){ var a=SV.best[id+'-1'],b=SV.best[id+'-2']; return !!((a&&a.st>=3)||(b&&b.st>=3)); }
 function stageName(id){ for(var i=0;i<STAGES.length;i++) if(STAGES[i].id===id) return STAGES[i].name; return id; }
-function vehUnl(v){ return !!(typeof ADVALL!=='undefined'&&ADVALL)||v.need<=totalStars()||!!(v.lv&&master(v.lv)); }
+function vehUnl(v){ return !!(typeof ADVALL!=='undefined'&&ADVALL)||v.need<=totalStars()||!!(v.lv&&isMeister(v.lv)); }
 function vehOk(id){ return vehUnl(vehById(id)); }
 /* Brett-Hüllen: Umriss aus Stationen [z,halbe Breite] (vorne = +z), mit Aufbiegung (rk) und Dicke; wird mit loft() zu einem weichen Körper */
 function stCap(a,L,seg){   // Kapsel: gerade Seiten, runde Enden
@@ -3314,7 +3314,7 @@ function advDay(){ /* 1 = 1. Dezember (ab 11:00 Berlin) … 24 = 24. Dezember; <
   if(p.hour<11) o-=1;
   return Math.round(o-Date.UTC(p.year,10,30)/864e5);
 }
-function unlocked(i){ var st=STAGES[i]; if(!st) return false; if(ADVALL||i===0) return true; var d=ADV_DAYS[st.id]; return d==null||advDay()>=d||!!SV.done[st.id]||master(STAGES[i-1].id); }
+function unlocked(i){ var st=STAGES[i]; if(!st) return false; if(ADVALL||i===0) return true; var d=ADV_DAYS[st.id]; return d==null||advDay()>=d||!!SV.done[st.id]||isMeister(STAGES[i-1].id); }
 function advNext(){ var d=advDay(),n=null; STAGES.forEach(function(st,i){ var x=ADV_DAYS[st.id]; if(x!=null&&x>d&&!unlocked(i)&&(n==null||x<n.d)) n={d:x,st:st}; }); return n; }
 function advText(){
   var open=0,n=advNext(); STAGES.forEach(function(st,i){ if(unlocked(i)) open++; });
