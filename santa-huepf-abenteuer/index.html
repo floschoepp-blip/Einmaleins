@@ -6,7 +6,7 @@
 <script>
 /* Immer die neueste Version: beim Start kurz nachsehen, ob auf dem Server eine neuere Version liegt, und dann frisch laden. */
 (function(){
-  var B='3.40'; window.__BUILD=B;
+  var B='3.41'; window.__BUILD=B;
   try{
     if(location.protocol==='file:'||!window.fetch) return;
     var base=location.pathname.replace(/[^\/]*$/,'');
@@ -268,7 +268,7 @@ h1 span{color:#ffd23e}
       <input class="inp" id="bcode" maxlength="12" placeholder="Klassen-Code" autocomplete="off" autocapitalize="characters">
     </div>
     <div class="hsbox"><b id="hsTitle">🏆 Bestenliste</b><ol id="hsList"></ol><small id="hsNote"></small></div>
-    <div style="opacity:.55;font-size:12px;font-weight:700">Version 3.40</div>
+    <div style="opacity:.55;font-size:12px;font-weight:700">Version 3.41</div>
     <button id="privBtn">🔒 Datenschutz</button>
   </div>
   <div id="menuBot">
@@ -1815,15 +1815,18 @@ function updateParticles(dt){
    sp=Tempo, jp=Sprungkraft, ag=Wendigkeit (Spurwechsel), mg=Sammelradius, h=Höhe der Standfläche */
 var VEHS=[
   {id:'foot',n:'Zu Fuß',em:'🎅',need:0,sp:1,jp:1,ag:1,mg:1,h:0,txt:'Der Klassiker – ohne Extras'},
-  {id:'skate',pose:'board',n:'Skateboard',em:'🛹',need:3,sp:1.1,jp:1,ag:1.3,mg:1,h:.2,txt:'Wendig und etwas schneller. Doppelsprung = Trick: +25 Punkte bei sauberer Landung'},
-  {id:'surf',pose:'board',n:'Surfbrett',em:'🏄',need:8,sp:.95,jp:1.12,ag:1,mg:1,h:.14,txt:'Springt höher, etwas langsamer. Doppelsprung = Gleitflug über weite Lücken'},
-  {id:'roller',pose:'scoot',n:'Roller',em:'🛴',need:15,sp:1.15,jp:1,ag:1.15,mg:1.15,h:.22,txt:'Schnell und wendig. 5 Geschenke in Folge = kurzer Turbo-Schwung'},
-  {id:'hover',pose:'board',n:'Schwebebrett',em:'🛸',need:25,sp:1,jp:1.1,ag:1,mg:1.6,h:.36,txt:'Springt höher, holt Geschenke heran und trägt kurz über kleine Lücken'},
-  {id:'rocket',pose:'sit',n:'Raketen-Schlitten',em:'🚀',need:40,sp:1.15,jp:1.12,ag:1.1,mg:1.3,h:.34,txt:'Schnell, hoch, wendig. 8 Geschenke laden einen Turbo: Doppelsprung = Turbo, der Hindernisse zerschmettert'}
+  {id:'skate',lv:'nordpol',pose:'board',n:'Skateboard',em:'🛹',need:3,sp:1.1,jp:1,ag:1.3,mg:1,h:.2,txt:'Wendig und etwas schneller. Doppelsprung = Trick: +25 Punkte bei sauberer Landung'},
+  {id:'surf',lv:'bahamas',pose:'board',n:'Surfbrett',em:'🏄',need:8,sp:.95,jp:1.12,ag:1,mg:1,h:.14,txt:'Springt höher, etwas langsamer. Doppelsprung = Gleitflug über weite Lücken'},
+  {id:'roller',lv:'newyork',pose:'scoot',n:'Roller',em:'🛴',need:15,sp:1.15,jp:1,ag:1.15,mg:1.15,h:.22,txt:'Schnell und wendig. 5 Geschenke in Folge = kurzer Turbo-Schwung'},
+  {id:'hover',lv:'london',pose:'board',n:'Schwebebrett',em:'🛸',need:25,sp:1,jp:1.1,ag:1,mg:1.6,h:.36,txt:'Springt höher, holt Geschenke heran und trägt kurz über kleine Lücken'},
+  {id:'rocket',lv:'zenting',pose:'sit',n:'Raketen-Schlitten',em:'🚀',need:40,sp:1.15,jp:1.12,ag:1.1,mg:1.3,h:.34,txt:'Schnell, hoch, wendig. 8 Geschenke laden einen Turbo: Doppelsprung = Turbo, der Hindernisse zerschmettert'}
 ];
 function totalStars(){ var t=0,k; for(k in SV.best) if(SV.best[k]&&SV.best[k].st) t+=SV.best[k].st; return t; }
 function vehById(id){ for(var i=0;i<VEHS.length;i++) if(VEHS[i].id===id) return VEHS[i]; return VEHS[0]; }
-function vehUnl(v){ return !!(typeof ADVALL!=='undefined'&&ADVALL)||v.need<=totalStars(); }
+/* „Meisterleistung“: 3 ⭐ (mindestens 85 % aller Geschenke und Glocken) auf Normal oder Schwer */
+function isMeister(id){ var a=SV.best[id+'-1'],b=SV.best[id+'-2']; return !!((a&&a.st>=3)||(b&&b.st>=3)); }
+function stageName(id){ for(var i=0;i<STAGES.length;i++) if(STAGES[i].id===id) return STAGES[i].name; return id; }
+function vehUnl(v){ return !!(typeof ADVALL!=='undefined'&&ADVALL)||v.need<=totalStars()||!!(v.lv&&isMeister(v.lv)); }
 function vehOk(id){ return vehUnl(vehById(id)); }
 /* Brett-Hüllen: Umriss aus Stationen [z,halbe Breite] (vorne = +z), mit Aufbiegung (rk) und Dicke; wird mit loft() zu einem weichen Körper */
 function stCap(a,L,seg){   // Kapsel: gerade Seiten, runde Enden
@@ -3311,8 +3314,8 @@ function advDay(){ /* 1 = 1. Dezember (ab 11:00 Berlin) … 24 = 24. Dezember; <
   if(p.hour<11) o-=1;
   return Math.round(o-Date.UTC(p.year,10,30)/864e5);
 }
-function unlocked(i){ var st=STAGES[i]; if(!st) return false; if(ADVALL||i===0) return true; var d=ADV_DAYS[st.id]; return d==null||advDay()>=d||!!SV.done[st.id]; }
-function advNext(){ var d=advDay(),n=null; STAGES.forEach(function(st){ var x=ADV_DAYS[st.id]; if(x!=null&&x>d&&!SV.done[st.id]&&(n==null||x<n.d)) n={d:x,st:st}; }); return n; }
+function unlocked(i){ var st=STAGES[i]; if(!st) return false; if(ADVALL||i===0) return true; var d=ADV_DAYS[st.id]; return d==null||advDay()>=d||!!SV.done[st.id]||isMeister(STAGES[i-1].id); }
+function advNext(){ var d=advDay(),n=null; STAGES.forEach(function(st,i){ var x=ADV_DAYS[st.id]; if(x!=null&&x>d&&!unlocked(i)&&(n==null||x<n.d)) n={d:x,st:st}; }); return n; }
 function advText(){
   var open=0,n=advNext(); STAGES.forEach(function(st,i){ if(unlocked(i)) open++; });
   var t='🎄 '+open+' von '+STAGES.length+' Stationen offen';
@@ -3325,8 +3328,8 @@ function advOverlay(){
   var d=advDay(),el=$('advov'),byDay={},i; if(!el) return;
   STAGES.forEach(function(st){ if(ADV_DAYS[st.id]!=null) byDay[ADV_DAYS[st.id]]=st; });
   var h='<div class="card"><h1>🎄 Adventskalender</h1><p>Jeden Tag ab 11 Uhr (deutsche Zeit) kann ein neues Türchen aufgehen – bis Heiligabend! Die erste Station ist von Anfang an offen.</p><div class="doors">';
-  for(i=1;i<=24;i++){ var st=byDay[i],ok=ADVALL||d>=i; h+='<div class="door'+(ok?' o':'')+(d===i?' now':'')+'"><b>'+i+'</b><span>'+(ok?(st?st.emoji:'⭐'):'🔒')+'</span>'+(st&&ok?'<small>'+esc(st.name)+'</small>':'')+'</div>'; }
-  h+='</div><p class="hint">Eine Station, die du schon geschafft hast, bleibt immer offen. Spiel gern eine Station nochmal und hol dir alle 3 ⭐!</p></div><button class="big" id="advx">Zurück</button>';
+  for(i=1;i<=24;i++){ var st=byDay[i],ok=ADVALL||d>=i||(st&&unlocked(STAGES.indexOf(st))); h+='<div class="door'+(ok?' o':'')+(d===i?' now':'')+'"><b>'+i+'</b><span>'+(ok?(st?st.emoji:'⭐'):'🔒')+'</span>'+(st&&ok?'<small>'+esc(st.name)+'</small>':'')+'</div>'; }
+  h+='</div><p class="hint">Eine Station, die du schon geschafft hast, bleibt immer offen. <b>Meisterleistung:</b> Wer eine Station mit 3 ⭐ auf Normal oder Schwer schafft (mindestens 85 % aller Geschenke und Glocken), öffnet die nächste Station sofort!</p></div><button class="big" id="advx">Zurück</button>';
   el.innerHTML=h; el.classList.remove('hidden'); el.scrollTop=0; $('advx').onclick=function(){ el.classList.add('hidden'); };
 }
 advSync();
@@ -3337,14 +3340,14 @@ function reloadClean(){ location.replace(location.pathname+'?v='+Date.now()); }
 function renderVeh(){
   var h='',ts=totalStars();
   VEHS.forEach(function(v){ var ok=vehUnl(v);
-    h+='<button class="vbtn'+(v.id===VEH.id?' sel':'')+(ok?'':' lock')+'" data-v="'+v.id+'"><span class="ve">'+(ok?v.em:'🔒')+'</span><span class="vn">'+(ok?v.n:'ab '+v.need+'⭐')+'</span></button>'; });
+    h+='<button class="vbtn'+(v.id===VEH.id?' sel':'')+(ok?'':' lock')+'" data-v="'+v.id+'"><span class="ve">'+(ok?v.em:'🔒')+'</span><span class="vn">'+(ok?v.n:(v.lv?'🔒':'ab '+v.need+'⭐'))+'</span></button>'; });
   $('vehRow').innerHTML=h;
   $('vehInfo').innerHTML='⭐ '+ts+' Sterne gesammelt<br><b>'+VEH.em+' '+VEH.n+':</b> '+VEH.txt;
 }
 $('vehRow').addEventListener('click',function(e){
   var el=e.target.closest?e.target.closest('.vbtn'):null; if(!el) return;
   var v=vehById(el.getAttribute('data-v')),ts=totalStars();
-  if(!vehUnl(v)){ $('vehInfo').innerHTML='🔒 '+v.em+' '+v.n+' gibt es ab '+v.need+' Sternen.<br>Du hast '+ts+' ⭐ – sammle mehr Sterne!'; return; }
+  if(!vehUnl(v)){ $('vehInfo').innerHTML='🔒 '+v.em+' '+v.n+': ab '+v.need+' Sternen (du hast '+ts+' ⭐)'+(v.lv?'<br>oder schneller: Schaffe „'+esc(stageName(v.lv))+'“ mit 3 ⭐ auf Normal oder Schwer!':'')+''; return; }
   SV.veh=v.id; writeSave(); setVehicle(v.id); renderVeh();
 });
 function renderMenu(){
@@ -3368,7 +3371,7 @@ function renderMenu(){
 $('map').addEventListener('click',function(e){
   var el=e.target.closest?e.target.closest('.stg'):null; if(!el) return;
   var i=+el.getAttribute('data-i');
-  if(!unlocked(i)){ el.style.transform='translateX(4px)'; setTimeout(function(){ el.style.transform=''; },120); $('hsNote').textContent='🔒 Dieses Türchen öffnet sich am '+ADV_DAYS[STAGES[i].id]+'. Dezember um 11 Uhr.'; return; }
+  if(!unlocked(i)){ el.style.transform='translateX(4px)'; setTimeout(function(){ el.style.transform=''; },120); $('hsNote').textContent='🔒 Dieses Türchen öffnet sich am '+ADV_DAYS[STAGES[i].id]+'. Dezember um 11 Uhr – oder gleich, wenn du „'+STAGES[i-1].name+'“ mit 3 ⭐ auf Normal oder Schwer schaffst!'; return; }
   if(i===SV.lv) return; SV.lv=i; writeSave(); reloadClean();
 });
 $('diffRow').addEventListener('click',function(e){
@@ -3402,11 +3405,12 @@ function rewardFx(st){
   fx.innerHTML=h; fx.classList.remove('hidden');
   setTimeout(function(){ fx.classList.add('hidden'); fx.innerHTML=''; },st===3?7000:5500);
 }
-function rewardShow(st,starB,tsBefore){
+function rewardShow(st,starB,tsBefore,vBefore,uBefore){
   var rw='',ts=totalStars();
   if(starB) rw+='🌟 Stern-Bonus: +'+Math.round(starB*DF.mult)+' Punkte<br>';
   if(st===3) rw+='<span class="dance">🎅</span> Tanz-Party! <span class="dance d2">💃</span><br>';
-  VEHS.forEach(function(v){ if(v.need>tsBefore&&v.need<=ts) rw+='🎁 Neues Fahrzeug: <b>'+v.em+' '+v.n+'</b>! Wähle es im Menü.<br>'; });
+  VEHS.forEach(function(v,i){ var was=vBefore?vBefore[i]:(v.need<=tsBefore); if(!was&&vehUnl(v)) rw+='🎁 Neues Fahrzeug: <b>'+v.em+' '+v.n+'</b>! Wähle es im Menü.<br>'; });
+  if(uBefore===false&&SV.lv+1<STAGES.length&&unlocked(SV.lv+1)) rw+='🔓 Meisterleistung! Neue Station offen: <b>'+STAGES[SV.lv+1].emoji+' '+esc(STAGES[SV.lv+1].name)+'</b><br>';
   rw+='<small>⭐ '+ts+' Sterne gesammelt</small>';
   $('reward').innerHTML=rw; rewardFx(st);
 }
@@ -3415,10 +3419,10 @@ function winScreenExtra(st){
   var gG=Math.min(gotG,nGifts),gB=Math.min(gotB,nBells),par=SLED_D/7.2+12;
   var timeB=Math.max(0,Math.round(par-runT))*5,clean=Math.max(0,100-falls*25),boss=BOSSLV?300:0,starB=st===3?150:(st===2?60:0),trk=Math.round(trickPts||0);
   var score=Math.round((gG*10+gB*25+timeB+clean+boss+starB+trk)*DF.mult);
-  var key=STAGE.id+'-'+DIFF,old=SV.best[key],isNew=!old||score>old.s,tsBefore=totalStars();
+  var key=STAGE.id+'-'+DIFF,old=SV.best[key],isNew=!old||score>old.s,tsBefore=totalStars(),vBefore=VEHS.map(vehUnl),uBefore=(SV.lv+1<STAGES.length)?unlocked(SV.lv+1):true;
   if(isNew) SV.best[key]={s:score,st:Math.max(st,old?old.st:0)}; else if(st>old.st) old.st=st;
   SV.done[STAGE.id]=true; writeSave();
-  rewardShow(st,starB,tsBefore);
+  rewardShow(st,starB,tsBefore,vBefore,uBefore);
   $('winH').innerHTML=(BOSSLV?'Boss besiegt! ':'Geschafft! ')+'<span>🎉</span>';
   $('stats').innerHTML='🎁 '+gG+' von '+nGifts+' &nbsp; 🔔 '+gB+' von '+nBells+'<br><small style="font-size:.6em;opacity:.85">'+DIFF_NAMES[DIFF]+' · '+Math.round(runT)+' s'+(trk?' · Tricks +'+trk:'')+' · Punkte ×'+DF.mult+'</small>';
   $('score').textContent=score+' Punkte';
