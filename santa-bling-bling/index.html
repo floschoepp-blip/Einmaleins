@@ -151,7 +151,7 @@ input{width:100%;max-width:280px;padding:10px 12px;border-radius:12px;border:0;f
 <path d="M146 118 Q158 112 164 100" fill="none" stroke="#ffd54a" stroke-width="2" stroke-linecap="round"/>
 <path d="M164 100 l1.8 -4.6 l1.8 4.6 l4.6 1.8 l-4.6 1.8 l-1.8 4.6 l-1.8 -4.6 l-4.6 -1.8z" fill="url(#lg)"/>
 </svg>
-<div class="lt"><small>SANTA</small><h1><span class="logo">Bling Bling</span></h1><div class="tag">Die wilde Bescherung</div><div class="sub">v1.39 · <span id="ncity">12</span> Städte · bring alle Geschenke zu den Kindern!</div></div></div>
+<div class="lt"><small>SANTA</small><h1><span class="logo">Bling Bling</span></h1><div class="tag">Die wilde Bescherung</div><div class="sub">v1.40 · <span id="ncity">12</span> Städte · bring alle Geschenke zu den Kindern!</div></div></div>
   <div class="cols">
    <section class="sec"><h3><i>1</i> Wer bist du? <em id="stot"></em></h3>
     <input id="name" maxlength="12" placeholder="Dein Name" autocomplete="off">
@@ -3270,7 +3270,7 @@ function advDay(){ /* 1 = 1. Dezember (ab 11:00 Berlin), 24 = 24. Dezember; <=0 
  return Math.round(o-Date.UTC(p.year,10,30)/864e5);
 }
 const MONATE=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
-function advOpen(i){const c=CITIES[i];if(!c)return false;if(i===0||ALL)return true;const d=ADV_DAYS[c.id];return d==null||advDay()>=d||!!(PROG0.done&&PROG0.done[c.id]);}
+function advOpen(i){const c=CITIES[i];if(!c)return false;if(i===0||ALL)return true;const d=ADV_DAYS[c.id];return d==null||advDay()>=d||!!(PROG0.done&&PROG0.done[c.id])||!!(PROG0.hard&&PROG0.hard[CITIES[i-1].id]);}
 function advNext(){const d=advDay();let n=null;for(const c of CITIES){const x=ADV_DAYS[c.id];if(x!=null&&x>d&&(n==null||x<n.d))n={d:x,c};}return n;}
 function advText(){
  const d=advDay(),open=CITIES.filter((c,i)=>advOpen(i)).length,n=advNext();
@@ -3285,7 +3285,7 @@ function advOverlay(){
  const byDay={};CITIES.forEach(c=>{if(ADV_DAYS[c.id]!=null)byDay[ADV_DAYS[c.id]]=c;});
  let h='<div class="card"><h2>🎄 Adventskalender</h2><p>Jeden Tag ab 11 Uhr (deutsche Zeit) geht ein neues Türchen auf – bis Heiligabend!</p><div class="doors">';
  for(let i=1;i<=24;i++){const c=byDay[i],ok=ALL||d>=i;h+='<div class="door'+(ok?' o':'')+(d===i?' now':'')+'"><b>'+i+'</b><span>'+(ok?(c?c.icon:'⭐'):'🔒')+'</span>'+(c&&ok?'<small>'+esc(c.name)+'</small>':'')+'</div>';}
- h+='</div><p class="hint">Tage ohne neue Stadt: Spiel eine Stadt nochmal und hol dir alle 3 ⭐!</p><button class="big" id="advx">Zurück</button></div>';
+ h+='</div><p class="hint">Früher aufmachen: Schaffst du eine Stadt auf „Schwer“, öffnet sich die nächste sofort! 💪</p><p class="hint">Tage ohne neue Stadt: Spiel eine Stadt nochmal und hol dir alle 3 ⭐!</p><button class="big" id="advx">Zurück</button></div>';
  el.innerHTML=h;el.hidden=false;$('advx').onclick=()=>{el.hidden=true;};
 }
 /* ---------- Spitznamen-Filter (Beleidigungen, Schimpfwörter, Kontaktdaten) – Wortliste wie bei Jingle Jump ---------- */
@@ -3671,12 +3671,12 @@ function finish(){
  const nm=safeName($('name').value,'')||'Spieler';
  hs[id].push({n:nm,s:G.score,c:sel.ch,t:Math.round(G.t)});hs[id].sort((a,b)=>b.s-a.s);hs[id]=hs[id].slice(0,8);store.set('sbb-hs-v1',hs);
  try{boardPush(id,{n:nm,s:G.score,c:sel.ch,t:Math.round(G.t)}).then(()=>{if(G&&G.mode==='end')renderHS('hs3',id);});}catch(e){}
- PROG0.done[id]=true;store.set('sbb-prog',PROG0);
+ PROG0.done[id]=true;if(DIFF===2){PROG0.hard=PROG0.hard||{};PROG0.hard[id]=true;}store.set('sbb-prog',PROG0);
  const rr=G.t/par,stars=rr<=.6?3:rr<=1?2:1,before=totalStars();
  STARS[id]=Math.max(STARS[id]||0,stars);store.set('sbb-stars',STARS);stkFinish(id,stars);
  G.stars=stars;G.newChars=Object.keys(CHAR_REQ).filter(k=>CHAR_REQ[k]>before&&CHAR_REQ[k]<=totalStars());
  const nxt=CITIES[G.idx+1];
- $('endtxt').innerHTML='<div class="stars">'+'★'.repeat(stars)+'<span>'+'★'.repeat(3-stars)+'</span></div>'+G.lvl.icon+' '+G.lvl.name+' geschafft!<br>Zeit: <b>'+fmt(G.t)+'</b> · Zeitbonus: <b>+'+tb+'</b><br>Fotos: <b>'+G.photos+'</b> · Gesamtpunkte: <b>⭐ '+G.score+'</b>'+(nxt?'<br>Nächste Stadt: <b>'+nxt.icon+' '+nxt.name+'</b>':'<br>🎅 Du hast ganz Weihnachten gerettet!')+G.newChars.map(k=>'<div class="newc">🎁 Neue Figur freigeschaltet: <b>'+CHARS[k].icon+' '+CHARS[k].name+'</b></div>').join('')+'<div class="hint">'+(stars<3?(stars<2?'⭐⭐ ab Zeit unter '+fmt(par)+' · ':'')+'⭐⭐⭐ ab Zeit unter '+fmt(Math.round(par*.6)):'Perfekt – mehr Sterne gibt es nicht!')+'</div>';
+ $('endtxt').innerHTML='<div class="stars">'+'★'.repeat(stars)+'<span>'+'★'.repeat(3-stars)+'</span></div>'+G.lvl.icon+' '+G.lvl.name+' geschafft!<br>Zeit: <b>'+fmt(G.t)+'</b> · Zeitbonus: <b>+'+tb+'</b><br>Fotos: <b>'+G.photos+'</b> · Gesamtpunkte: <b>⭐ '+G.score+'</b>'+(nxt?'<br>Nächste Stadt: <b>'+nxt.icon+' '+nxt.name+'</b>'+(DIFF===2&&!ALL&&advDay()<(ADV_DAYS[nxt.id]||0)?' 🔓 (freigeschaltet, weil du „Schwer“ geschafft hast!)':''):'<br>🎅 Du hast ganz Weihnachten gerettet!')+G.newChars.map(k=>'<div class="newc">🎁 Neue Figur freigeschaltet: <b>'+CHARS[k].icon+' '+CHARS[k].name+'</b></div>').join('')+'<div class="hint">'+(stars<3?(stars<2?'⭐⭐ ab Zeit unter '+fmt(par)+' · ':'')+'⭐⭐⭐ ab Zeit unter '+fmt(Math.round(par*.6)):'Perfekt – mehr Sterne gibt es nicht!')+'</div>';
  $('fly').hidden=true;$('horn').hidden=true;$('act').hidden=true;$('zone').hidden=true;
  showReward(()=>{$('next').hidden=!nxt;renderHS('hs3',id);$('end').hidden=false;$('say').hidden=true;$('toast').hidden=true;});
  auDrive(0,'foot',false);sfx('win');setTimeout(()=>sfx('hoho'),1200);setTimeout(()=>vox('merry',{force:true,cd:1}),3100);
@@ -7100,7 +7100,7 @@ function renderMenu(){
  const lv=$('levels');lv.innerHTML='';
  CITIES.forEach((c,i)=>{const b=document.createElement('button'),ok=unlocked(i);b.className='chip'+(sel.lv===i?' sel':'')+(ok?'':' lock');b.innerHTML='<b>'+(ok?c.icon:'🔒')+'</b>'+c.name+(ok?'':'<br><small>'+ADV_DAYS[c.id]+'. Dez.</small>')+(STARS[c.id]?'<br><small class="st">'+'★'.repeat(STARS[c.id])+'<span>'+'★'.repeat(3-STARS[c.id])+'</span></small>':'');b.onclick=()=>{sel.lv=i;renderMenu();};lv.appendChild(b);});
  const c=CITIES[sel.lv],ok=unlocked(sel.lv);
- $('sel').innerHTML=ok?'<b>'+esc(c.name)+'</b> · '+esc(c.blurb)+' · 🎁 '+c.gifts:'🔒 Dieses Türchen öffnet sich am '+ADV_DAYS[c.id]+'. Dezember um 11 Uhr.';
+ $('sel').innerHTML=ok?'<b>'+esc(c.name)+'</b> · '+esc(c.blurb)+' · 🎁 '+c.gifts:'🔒 Dieses Türchen öffnet sich am '+ADV_DAYS[c.id]+'. Dezember um 11 Uhr – oder sofort, wenn du '+esc(CITIES[sel.lv-1].name)+' auf „Schwer“ schaffst. 💪';
  $('start').disabled=!ok;$('start').style.opacity=ok?1:.5;
  renderHS('hs');
  const dd=$('diff');dd.innerHTML='';['Leicht 😊','Normal 🙂','Schwer 😤'].forEach((n,i)=>{const b=document.createElement('button');b.className='chip'+(store.get('sbb-diff',1)===i?' sel':'');b.textContent=n;b.onclick=()=>{store.set('sbb-diff',i);renderMenu();};dd.appendChild(b);});
